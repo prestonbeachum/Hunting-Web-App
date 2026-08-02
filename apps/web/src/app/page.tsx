@@ -1,18 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import {
-  budgetPlan,
-  currentHunt,
-  dashboardCards,
-  expeditionMode,
-  gearKit,
-  homeActions,
-  huntRoster,
-  journalPreview,
-  scoutingAreas,
-  shootingPlan,
-  travelPlan,
-  trainingPlan,
-} from "@/lib/hunt-data";
+import { usePlannerConfig } from "@/components/planner-provider";
+import { WeatherPanel } from "@/components/weather-panel";
 import { formatDate, progressToWidth } from "@/lib/readiness";
 
 const sectionClass = "rounded-[28px] border border-white/10 bg-stone-950/70 p-6 shadow-2xl shadow-black/25";
@@ -36,6 +26,40 @@ function ProgressBar({ percent }: { percent: number }) {
 }
 
 export default function Home() {
+  const { config, setConfig } = usePlannerConfig();
+
+  const {
+    appName,
+    appTagline,
+    currentHunt,
+    weather,
+    tasks,
+    homeActions,
+    huntRoster,
+    dashboardCards,
+    gearKit,
+    timelineRoadmap,
+    scoutingAreas,
+    planningBoard,
+    budgetPlan,
+    trainingPlan,
+    shootingPlan,
+    travelPlan,
+    journalPreview,
+    expeditionMode,
+    afterHuntArchive,
+  } = config;
+
+  const handleWeatherDateChange = (value: string) => {
+    setConfig((current) => ({
+      ...current,
+      weather: {
+        ...current.weather,
+        selectedDate: value,
+      },
+    }));
+  };
+
   return (
     <main className="flex flex-col gap-8 pb-8">
       <section className="relative overflow-hidden rounded-[36px] border border-white/10 bg-[linear-gradient(180deg,rgba(8,17,13,0.72),rgba(9,15,12,0.94))] p-6 shadow-2xl shadow-black/25 lg:p-8">
@@ -43,12 +67,12 @@ export default function Home() {
         <div className="relative grid gap-6 xl:grid-cols-[1.1fr_0.9fr] xl:items-center">
           <div className="space-y-6">
             <div className="space-y-3">
-              <p className="text-xs uppercase tracking-[0.28em] text-amber-200/80">Western Hunt Planner</p>
+              <p className="text-xs uppercase tracking-[0.28em] text-amber-200/80">{appName}</p>
               <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-stone-50 sm:text-5xl">
                 {currentHunt.title}
               </h1>
               <p className="max-w-2xl text-base text-stone-300 sm:text-lg">
-                {currentHunt.region} - {formatDate(currentHunt.startDate)} to {formatDate(currentHunt.endDate)}
+                {appTagline} - {currentHunt.region} - {formatDate(currentHunt.startDate)} to {formatDate(currentHunt.endDate)}
               </p>
             </div>
 
@@ -65,18 +89,19 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="rounded-[26px] border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-right text-sm text-emerald-100 shadow-lg shadow-emerald-950/20">
-                <p className="text-xs uppercase tracking-[0.26em] text-emerald-200/80">Weather</p>
-                <p className="mt-2 text-lg font-semibold text-stone-50">{currentHunt.weather.temperature}</p>
-                <p className="text-stone-200">{currentHunt.weather.wind}</p>
-                <p className="text-stone-200">{currentHunt.weather.sky}</p>
-              </div>
+              <WeatherPanel
+                label={weather.label}
+                latitude={weather.latitude}
+                longitude={weather.longitude}
+                selectedDate={weather.selectedDate}
+                onDateChange={handleWeatherDateChange}
+              />
             </div>
 
             <div className="rounded-[26px] border border-white/10 bg-stone-950/70 p-4">
               <p className="text-xs uppercase tracking-[0.26em] text-stone-400">Today&apos;s tasks</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {currentHunt.tasks.map((task) => (
+                {tasks.map((task) => (
                   <div key={task} className="rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-sm text-stone-200">
                     <span className="mr-2 text-emerald-300">✓</span>
                     {task}
@@ -157,8 +182,8 @@ export default function Home() {
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-[0.24em] text-stone-400">Forecast</p>
-                  <p className="mt-1 font-semibold text-stone-50">{currentHunt.weather.note}</p>
-                  <p className="text-stone-400">{currentHunt.weather.sky} - {currentHunt.weather.wind}</p>
+                  <p className="mt-1 font-semibold text-stone-50">Real weather for the selected calendar day</p>
+                  <p className="text-stone-400">{weather.label} - {weather.selectedDate}</p>
                 </div>
               </div>
             </div>
@@ -171,7 +196,7 @@ export default function Home() {
           <SectionHeading
             eyebrow="Active hunts"
             title="One dashboard, many expeditions"
-            description="The home screen stays anchored to the current hunt, but the rest of the roster is always visible so the app does not feel tied to one state or one season."
+            description="The home screen stays anchored to the current hunt, but the rest of the roster is always visible so the app never feels tied to one state or one season."
           />
         </div>
 

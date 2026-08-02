@@ -1,172 +1,225 @@
-import applicationCalendarData from "@/data/application-calendar.json";
-import type { ReadinessCategory } from "@/lib/readiness";
-
-export type HuntStatus = "Wishlist" | "Completed" | "Planning";
-
-export type Hunt = {
-  name: string;
-  state: string;
-  species: string;
-  unit: string;
+export type HuntRosterEntry = {
+  region: string;
+  hunt: string;
   season: string;
-  applicationOpen: string;
-  applicationClose: string;
-  drawResults: string;
-  tripDates: string;
-  airbnb: string;
-  flights: string;
-  rentalVehicle: string;
-  notes: string;
-  status: HuntStatus;
+  status: string;
 };
 
-export const featuredHunt: Hunt = {
-  name: "Wyoming Mule Deer 2028",
-  state: "Wyoming",
-  species: "Mule Deer",
-  unit: "Unit 53",
-  season: "Archery",
-  applicationOpen: "2027-01-01",
-  applicationClose: "2027-04-01",
-  drawResults: "2027-05-15",
-  tripDates: "Oct 12 - Oct 24, 2028",
-  airbnb: "Cody cabin reserved for 6 nights",
-  flights: "Billings round-trip under watch",
-  rentalVehicle: "4x4 truck shortlisted",
-  notes: "Focus on north-facing benches and secondary water within 3 miles of camp.",
-  status: "Planning",
+export type DashboardCard = {
+  label: string;
+  value: string;
+  detail: string;
+  percent: number;
+  accent: string;
 };
 
-export const quickStats = [
-  { label: "Hunts tracked", value: "18", detail: "Unlimited multi-year planning" },
-  { label: "Waypoints saved", value: "42", detail: "GPX ready for import/export" },
-  { label: "Scouting hours", value: "86", detail: "Photo-backed terrain notes" },
-  { label: "Recent weather", value: "54°F", detail: "Selected hunt area at dawn" },
-];
-
-export const countdowns = [
-  { label: "Hunt starts", date: "2028-10-12" },
-  { label: "Application opens", date: featuredHunt.applicationOpen },
-  { label: "Application closes", date: featuredHunt.applicationClose },
-  { label: "Draw results", date: featuredHunt.drawResults },
-];
-
-export const readinessCategories: ReadinessCategory[] = [
-  { key: "budget", label: "Budget", weight: 25, progress: 72, note: "Savings plan is on pace." },
-  { key: "gear", label: "Gear", weight: 25, progress: 64, note: "Major kit complete; optics pending." },
-  { key: "fitness", label: "Fitness", weight: 20, progress: 58, note: "Pack hikes are trending up." },
-  { key: "scouting", label: "Scouting", weight: 15, progress: 44, note: "Need more terrain review." },
-  { key: "travel", label: "Travel", weight: 10, progress: 81, note: "Flights and vehicle plan are set." },
-  { key: "licenses", label: "Licenses", weight: 5, progress: 91, note: "Application deadlines tracked." },
-];
-
-export const readinessHighlights = [
-  "Weakest category: scouting",
-  "Next milestone: finish pack hike block",
-  "Best lever: keep monthly savings above target",
-];
-
-export const budgetBreakdown = [
-  { label: "Savings goal", amount: 4200 },
-  { label: "Current savings", amount: 2865 },
-  { label: "Flights", amount: 540 },
-  { label: "Rental", amount: 620 },
-  { label: "Airbnb", amount: 840 },
-  { label: "Fuel", amount: 280 },
-  { label: "Food", amount: 430 },
-  { label: "Miscellaneous", amount: 380 },
-];
-
-export const budgetTags = ["Preference points", "Tag fees", "License cost", "Trip funds", "Emergency reserve"];
-
-export const gearCategories = [
-  { label: "Optics", owned: 4, total: 6 },
-  { label: "Weapons", owned: 2, total: 3 },
-  { label: "Camping", owned: 8, total: 10 },
-  { label: "Cooking", owned: 5, total: 7 },
-  { label: "Navigation", owned: 3, total: 4 },
-  { label: "Safety", owned: 4, total: 4 },
-  { label: "Clothing", owned: 12, total: 16 },
-  { label: "Footwear", owned: 3, total: 4 },
-  { label: "Pack", owned: 2, total: 3 },
-  { label: "Kill kit", owned: 6, total: 7 },
-  { label: "Electronics", owned: 4, total: 6 },
-  { label: "Vehicle", owned: 2, total: 4 },
-];
-
-export const trainingBlocks = [
-  { label: "Pack hikes", detail: "8 miles · 40 lb pack · 1500 ft gain", score: 78 },
-  { label: "Strength", detail: "3 sessions this week", score: 66 },
-  { label: "Cardio", detail: "Zone 2 and intervals", score: 73 },
-  { label: "Elevation climbed", detail: "7,420 ft this month", score: 61 },
-];
-
-export const recentNotes = [
-  {
-    title: "Bench north of the basin",
-    body: "Two fresh beds and one old trail crossing within glassing range.",
-    stamp: "2 days ago",
-  },
-  {
-    title: "Parking backup",
-    body: "Alternate turnout marked in case county road is muddy after rain.",
-    stamp: "4 days ago",
-  },
-  {
-    title: "Water source check",
-    body: "Creek still running in late season; add route alternative if it dries up.",
-    stamp: "6 days ago",
-  },
-];
-
-export const weatherSnapshot = {
-  condition: "Clear and cold",
-  temperature: "54°F",
-  wind: "8 mph NW",
-  highLow: "68° / 41°",
-  sunrise: "6:17 AM",
-  sunset: "8:44 PM",
+export type ScoutingArea = {
+  name: string;
+  rating: string;
+  deerSpotted: string;
+  access: string;
+  glassing: string;
+  note: string;
 };
 
-export const travelPlan = [
-  "Flight to Cody on standby",
-  "4x4 rental with cargo space",
-  "Cabin check-in at 3 PM",
-  "Return drive with cooler and meat bags",
+export type TimelineYear = {
+  year: string;
+  milestones: string[];
+};
+
+export type BoardColumn = {
+  stage: string;
+  hunts: string[];
+};
+
+export const homeActions = [
+  { href: "#planning", label: "Planning" },
+  { href: "#training", label: "Training" },
+  { href: "#gear", label: "Gear" },
+  { href: "#scouting", label: "Scouting" },
+  { href: "#travel", label: "Travel" },
+  { href: "#budget", label: "Budget" },
 ];
 
-export const harvestJournalPreview = [
+export const currentHunt = {
+  title: "Wyoming Mule Deer Expedition",
+  region: "Bighorn Basin",
+  season: "October 12-18, 2028",
+  startDate: "2028-10-12",
+  endDate: "2028-10-18",
+  readiness: 67,
+  daysRemaining: 421,
+  mission: "Mission ready",
+  weather: {
+    temperature: "31 deg",
+    wind: "12 mph WNW",
+    sky: "Clear dawn",
+    note: "High pressure and steady thermals for glassing.",
+  },
+  tasks: [
+    "Save $200 this month",
+    "Buy merino base layer",
+    "Hike 6 miles",
+    "Zero rifle after new scope",
+    "Finish e-scouting Area 3",
+    "Book Airbnb after draw",
+  ],
+};
+
+export const huntRoster: HuntRosterEntry[] = [
+  { region: "Wyoming", hunt: "Mule Deer Expedition", season: "Oct 2028", status: "Current" },
+  { region: "Colorado", hunt: "Elk Camp", season: "Sep 2028", status: "Research" },
+  { region: "Idaho", hunt: "Antelope Run", season: "Aug 2028", status: "Applied" },
+  { region: "New Mexico", hunt: "Coues Deer", season: "Dec 2028", status: "Preference points" },
+];
+
+export const dashboardCards: DashboardCard[] = [
+  { label: "Gear", value: "82%", detail: "3 items missing", percent: 82, accent: "emerald" },
+  { label: "Budget", value: "$1,720", detail: "of $2,300", percent: 75, accent: "amber" },
+  { label: "Fitness", value: "Ready", detail: "8 mile hike completed", percent: 88, accent: "sky" },
+  { label: "Shooting", value: "Zero confirmed", detail: "387 rounds", percent: 94, accent: "rose" },
+  { label: "Scouting", value: "43 waypoints", detail: "18 glassing knobs", percent: 43, accent: "violet" },
+  { label: "Travel", value: "Flights", detail: "Not booked", percent: 28, accent: "cyan" },
+];
+
+export const gearKit = {
+  progress: 82,
+  missing: 3,
+  packName: "Hunting Pack",
+  model: "Mystery Ranch Metcalf",
+  status: "Purchased",
+  weight: "5.2 lbs",
+  cost: "$449",
+  notes: "Excellent for pack outs.",
+  items: [
+    { name: "Backpack", status: "Owned", detail: "Mystery Ranch Metcalf", note: "5.2 lbs, pack-out ready" },
+    { name: "Boots", status: "Need pair", detail: "Break-in planned", note: "Order before summer hikes" },
+    { name: "Base layer", status: "Need pair", detail: "Merino set", note: "One warm set and one spare" },
+    { name: "Rain shell", status: "Owned", detail: "Lightweight shell", note: "Packable and quiet" },
+  ],
+};
+
+export const timelineRoadmap: TimelineYear[] = [
+  { year: "2026", milestones: ["Buy boots", "Buy backpack", "Save first $1,000", "Preference points"] },
+  { year: "2027", milestones: ["Buy clothing", "Physical training", "Research units"] },
+  { year: "2028", milestones: ["Draw", "Book flights", "Book Airbnb", "Scout", "Pack", "Hunt"] },
+];
+
+export const scoutingAreas: ScoutingArea[] = [
   {
-    species: "Mule Deer",
-    date: "2027-11-06",
-    location: "Wyoming BLM ridge",
-    notes: "Steady wind, clean quartering shot, 183-yard confirmation.",
+    name: "Area 1",
+    rating: "4.8",
+    deerSpotted: "18 deer spotted",
+    access: "Good access",
+    glassing: "Morning glass",
+    note: "North facing slope. Water at creek. Likely bedding.",
   },
   {
-    species: "Pronghorn",
-    date: "2028-08-19",
-    location: "South Dakota grassland",
-    notes: "Fast recovery, meat yield logged for freezer planning.",
+    name: "Area 2",
+    rating: "4.4",
+    deerSpotted: "11 deer spotted",
+    access: "Steep approach",
+    glassing: "Evening glass",
+    note: "One big pocket of cover near the drainage cut.",
+  },
+  {
+    name: "Area 3",
+    rating: "4.1",
+    deerSpotted: "9 deer spotted",
+    access: "Long ridge walk",
+    glassing: "Midday shade",
+    note: "Worth a second pass once the thermals shift.",
   },
 ];
 
-export const applicationCalendar = applicationCalendarData;
-
-export const reportTemplates = [
-  "Packing list",
-  "Gear list",
-  "Travel itinerary",
-  "Budget summary",
-  "Trip checklist",
-  "Emergency information",
-  "Harvest report",
+export const planningBoard: BoardColumn[] = [
+  { stage: "Research", hunts: ["Unit scouting", "Weather windows", "Tag odds"] },
+  { stage: "Applied", hunts: ["Preference points", "Application submitted"] },
+  { stage: "Drawn", hunts: ["Permit confirmed", "Dates locked"] },
+  { stage: "Booked", hunts: ["Flights", "Rental 4Runner", "Airbnb cabin"] },
+  { stage: "Packed", hunts: ["Pack list", "Fuel plan", "Route offline"] },
+  { stage: "Completed", hunts: ["Trip notes", "Harvest journal", "Lessons learned"] },
 ];
 
-export const quickLinks = [
-  "Add hunt",
-  "Track gear",
-  "Log workout",
-  "Save waypoint",
-  "Review budget",
-  "Export PDF",
-];
+export const budgetPlan = {
+  goal: 2300,
+  saved: 1720,
+  remaining: 580,
+  projection: "Save $200 monthly closes the gap in three months.",
+  categories: [
+    { label: "Flights", amount: 420 },
+    { label: "Rental", amount: 310 },
+    { label: "Airbnb", amount: 385 },
+    { label: "Food", amount: 160 },
+    { label: "Fuel", amount: 120 },
+  ],
+};
+
+export const trainingPlan = {
+  weekLabel: "This week",
+  completed: 3,
+  goal: 5,
+  packHike: "7.2 miles",
+  elevation: "1,620 ft",
+  packWeight: "42 lbs",
+  sessions: [
+    { label: "Mon", value: 1 },
+    { label: "Tue", value: 2 },
+    { label: "Wed", value: 3 },
+    { label: "Thu", value: 2 },
+    { label: "Fri", value: 4 },
+    { label: "Sat", value: 3 },
+    { label: "Sun", value: 1 },
+  ],
+};
+
+export const shootingPlan = {
+  rifle: "Weatherby 307",
+  caliber: "6.5 Creedmoor",
+  zero: "100 yd confirmed",
+  sessions: [
+    { label: "Cold Bore", value: "1/1" },
+    { label: "500 yd", value: "15/16 hits" },
+    { label: "600 yd", value: "12 mph wind" },
+  ],
+};
+
+export const travelPlan = {
+  flight: "American",
+  rental: "Toyota 4Runner",
+  airbnb: "Cabin",
+  emergencyContacts: ["Offline maps", "Primary contact", "Satellite messenger"],
+  packing: ["Paper permits", "Portable charger", "Headlamp", "Water filter"],
+};
+
+export const journalPreview = {
+  year: "2028",
+  title: "Wyoming Mule Deer",
+  photo: "182 yd",
+  weather: "31 deg",
+  rifle: "Weatherby 307",
+  ammo: "147 gr ELD-M",
+  notes: "North ridge, first light, steady wind.",
+  details: ["GPS pin saved", "Pack out time: 2.8 hours", "Weight: 148 lbs"],
+};
+
+export const expeditionMode = {
+  checklist: [
+    "Weather",
+    "Sunrise",
+    "Sunset",
+    "Offline maps",
+    "Packing",
+    "Daily checklist",
+    "Waypoint notes",
+    "Emergency contacts",
+    "Harvest checklist",
+  ],
+  summary: "When the hunt starts, the app drops budget and training noise and keeps only field-critical tools.",
+};
+
+export const afterHuntArchive = {
+  headline: "After the Hunt",
+  title: "Western hunt complete",
+  prompts: ["Did you harvest?", "Upload photos", "Write lessons learned", "Favorite glassing spot", "Would you hunt this unit again?"],
+};

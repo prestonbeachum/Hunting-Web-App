@@ -26,15 +26,21 @@ export function sumWeightedProgress(categories: ReadinessCategory[]) {
 }
 
 export function formatDate(value: string) {
+  const date = value.length === 10 ? new Date(`${value}T12:00:00`) : new Date(value);
+
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
+}
+
+function parseDate(value: string) {
+  return value.length === 10 ? new Date(`${value}T12:00:00`) : new Date(value);
 }
 
 export function formatCountdown(value: string, current = new Date()) {
-  const target = new Date(value);
+  const target = parseDate(value);
   const diff = target.getTime() - current.getTime();
 
   if (diff <= 0) {

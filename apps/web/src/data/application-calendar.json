@@ -1,0 +1,92 @@
+[
+  {
+    "state": "Wyoming",
+    "species": ["Mule Deer", "Elk", "Pronghorn"],
+    "applicationOpen": "2027-01-01",
+    "applicationClose": "2027-04-01",
+    "drawResults": "2027-05-15",
+    "preferencePointDeadline": "2027-11-30",
+    "licenseCost": 1065,
+    "tagCost": 692
+  },
+  {
+    "state": "Colorado",
+    "species": ["Mule Deer", "Elk", "Pronghorn"],
+    "applicationOpen": "2027-03-01",
+    "applicationClose": "2027-04-04",
+    "drawResults": "2027-05-31",
+    "preferencePointDeadline": "2027-03-01",
+    "licenseCost": 491,
+    "tagCost": 420
+  },
+  {
+    "state": "Montana",
+    "species": ["Mule Deer", "Elk", "Pronghorn"],
+    "applicationOpen": "2027-03-15",
+    "applicationClose": "2027-06-01",
+    "drawResults": "2027-07-15",
+    "preferencePointDeadline": "2027-02-01",
+    "licenseCost": 1045,
+    "tagCost": 604
+  },
+  {
+    "state": "Utah",
+    "species": ["Mule Deer", "Elk", "Pronghorn"],
+    "applicationOpen": "2027-01-31",
+    "applicationClose": "2027-03-03",
+    "drawResults": "2027-05-31",
+    "preferencePointDeadline": "2027-01-31",
+    "licenseCost": 720,
+    "tagCost": 615
+  },
+  {
+    "state": "Arizona",
+    "species": ["Mule Deer", "Elk", "Pronghorn"],
+    "applicationOpen": "2027-01-01",
+    "applicationClose": "2027-02-02",
+    "drawResults": "2027-03-15",
+    "preferencePointDeadline": "2026-12-31",
+    "licenseCost": 160,
+    "tagCost": 650
+  },
+  {
+    "state": "New Mexico",
+    "species": ["Mule Deer", "Elk", "Pronghorn"],
+    "applicationOpen": "2027-01-15",
+    "applicationClose": "2027-03-10",
+    "drawResults": "2027-04-15",
+    "preferencePointDeadline": "2027-01-15",
+    "licenseCost": 65,
+    "tagCost": 548
+  },
+  {
+    "state": "Idaho",
+    "species": ["Mule Deer", "Elk", "Pronghorn"],
+    "applicationOpen": "2027-05-01",
+    "applicationClose": "2027-06-25",
+    "drawResults": "2027-07-10",
+    "preferencePointDeadline": "2027-05-01",
+    "licenseCost": 185,
+    "tagCost": 650
+  },
+  {
+    "state": "South Dakota",
+    "species": ["Mule Deer", "Pronghorn"],
+    "applicationOpen": "2027-05-15",
+    "applicationClose": "2027-07-15",
+    "drawResults": "2027-08-10",
+    "preferencePointDeadline": "2027-05-15",
+    "licenseCost": 285,
+    "tagCost": 288
+  },
+  {
+    "state": "Nebraska",
+    "species": ["Mule Deer", "Whitetail", "Turkey"],
+    "applicationOpen": "2027-06-01",
+    "applicationClose": "2027-07-01",
+    "drawResults": "2027-07-20",
+    "preferencePointDeadline": "2027-06-01",
+    "licenseCost": 242,
+    "tagCost": 300
+  }
+]

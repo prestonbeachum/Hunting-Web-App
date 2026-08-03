@@ -1,17 +1,22 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const navItems = [
   { href: "/", label: "Overview" },
   { href: "/preparation", label: "Preparation" },
   { href: "/logistics", label: "Planning" },
-  { href: "/#wizard", label: "New Hunt" },
-  { href: "/#gear", label: "Gear" },
-  { href: "/#scouting", label: "Scouting" },
-  { href: "/#travel", label: "Travel" },
-  { href: "/#budget", label: "Budget" },
+  { href: "/new-hunt", label: "New Hunt" },
+  { href: "/gear", label: "Gear" },
+  { href: "/scouting", label: "Scouting" },
+  { href: "/travel", label: "Travel" },
+  { href: "/budget", label: "Budget" },
 ];
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
   return (
     <div className="min-h-screen bg-[#0b0d0c] text-stone-100">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
@@ -32,7 +37,8 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rounded-full border border-white/10 bg-stone-900/70 px-3 py-2 text-sm text-stone-200 transition hover:border-emerald-400/30 hover:bg-stone-800 hover:text-white"
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  className={`rounded-full border px-3 py-2 text-sm transition duration-200 ${pathname === item.href ? "border-emerald-400/30 bg-emerald-400/12 text-white shadow-[0_8px_24px_rgba(16,185,129,0.16)]" : "border-white/10 bg-stone-900/70 text-stone-200 hover:border-white/20 hover:bg-stone-800 hover:text-white"}`}
                 >
                   {item.label}
                 </Link>

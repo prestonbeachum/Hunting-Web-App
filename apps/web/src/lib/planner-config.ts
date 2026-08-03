@@ -4,6 +4,22 @@ export type TravelMode = "Driving" | "Flying";
 
 export type Accommodation = "Airbnb" | "Hotel" | "Campground" | "Tent" | "Cabin";
 
+export type HuntSetup = {
+  tripLengthDays: number | null;
+  hunters: number | null;
+  travelMode: TravelMode | "";
+  accommodation: Accommodation | "";
+  rentalVehicleNeeded: boolean | null;
+  dailyFoodAllowance: number | null;
+  fuelPricePerGallon: number | null;
+  drivingMiles: number | null;
+  averageMpg: number | null;
+  flightCostPerHunter: number | null;
+  rentalDailyRate: number | null;
+  lodgingNightlyRate: number | null;
+  tagCost: number | null;
+};
+
 export type HuntGearItem = {
   id: string;
   name: string;
@@ -46,8 +62,41 @@ export type BudgetLine = {
 
 export type TravelDay = {
   id: string;
-  label: string;
+  kind: string;
+  title: string;
+  cost: number | null;
+  checkIn: string;
+  checkOut: string;
+  confirmationNumber: string;
+  notes: string;
   stops: string[];
+};
+
+export type PlanningItemType = "Research" | "Reservation" | "Decision" | "Reminder" | "Application" | "Task" | "Waypoint Review";
+
+export type PlanningItemStatus = "Open" | "In Progress" | "Done";
+
+export type PlanningItem = {
+  id: string;
+  type: PlanningItemType;
+  title: string;
+  status: PlanningItemStatus;
+  priority: string;
+  notes: string;
+  dueDate: string;
+  links: string[];
+  optionsConsidered: string[];
+  decision: string;
+  confirmationNumber: string;
+  checkIn: string;
+  checkOut: string;
+  cost: number | null;
+  state: string;
+  species: string;
+  openDate: string;
+  deadline: string;
+  result: string;
+  waypoint: string;
 };
 
 export type PrepTask = {
@@ -92,6 +141,8 @@ export type HuntProject = {
   travelDays: TravelDay[];
   journalEntries: JournalEntry[];
   prepTasks: PrepTask[];
+  planningItems: PlanningItem[];
+  setup: HuntSetup;
   tasks: string[];
   fitnessProgress: number;
   shootingProgress: number;
@@ -141,6 +192,26 @@ export const emptyWorkspace: PlannerWorkspace = {
 export const speciesOptions: HuntSpecies[] = ["Mule Deer", "Elk", "Pronghorn", "Bear", "Moose", "Other"];
 export const transportationOptions: TravelMode[] = ["Driving", "Flying"];
 export const accommodationOptions: Accommodation[] = ["Airbnb", "Hotel", "Campground", "Tent", "Cabin"];
+export const planningItemTypes: PlanningItemType[] = ["Research", "Reservation", "Decision", "Reminder", "Application", "Task", "Waypoint Review"];
+export const planningItemStatuses: PlanningItemStatus[] = ["Open", "In Progress", "Done"];
+
+export function createEmptySetup(): HuntSetup {
+  return {
+    tripLengthDays: null,
+    hunters: null,
+    travelMode: "",
+    accommodation: "",
+    rentalVehicleNeeded: null,
+    dailyFoodAllowance: null,
+    fuelPricePerGallon: null,
+    drivingMiles: null,
+    averageMpg: null,
+    flightCostPerHunter: null,
+    rentalDailyRate: null,
+    lodgingNightlyRate: null,
+    tagCost: null,
+  };
+}
 
 function sumOwned(items: HuntGearItem[]) {
   return items.filter((item) => item.owned).length;
@@ -275,6 +346,51 @@ const prepTemplates = [
   },
 ] as const;
 
+function buildContextPreparationTasks(project: HuntProject, huntStart: Date, huntEnd: Date) {
+  const contextTasks: Array<{ phase: string; dueDate: Date; title: string }> = [];
+
+  if (project.transportation === "Flying") {
+    contextTasks.push(
+      { phase: "Travel Setup", dueDate: addMonths(huntStart, -1), title: "Buy TSA rifle case" },
+      { phase: "Travel Setup", dueDate: addMonths(huntStart, -1), title: "Review airline firearm policy" },
+      { phase: "After Hunt", dueDate: addDays(huntEnd, 1), title: "Plan meat transport" },
+      { phase: "After Hunt", dueDate: addDays(huntEnd, 1), title: "Purchase cooler before return" },
+    );
+  }
+
+  if (project.accommodation === "Tent" || project.accommodation === "Campground") {
+    contextTasks.push(
+      { phase: "Camp Setup", dueDate: addMonths(huntStart, -3), title: "Pack tent and sleep system" },
+      { phase: "Camp Setup", dueDate: addMonths(huntStart, -3), title: "Add water filter and camp fuel" },
+      { phase: "Camp Setup", dueDate: addMonths(huntStart, -3), title: "Review bear-proof food storage" },
+    );
+  }
+
+  if (project.accommodation === "Airbnb" || project.accommodation === "Hotel") {
+    contextTasks.push(
+      { phase: "Lodging Setup", dueDate: addMonths(huntStart, -2), title: "Book lodging and confirm check-in" },
+      { phase: "Lodging Setup", dueDate: addMonths(huntStart, -2), title: "Plan grocery stop and daily commute" },
+      { phase: "Lodging Setup", dueDate: addMonths(huntStart, -2), title: "Confirm laundry availability" },
+    );
+  }
+
+  if (project.species === "Elk") {
+    contextTasks.push(
+      { phase: "Species Prep", dueDate: addMonths(huntStart, -6), title: "Increase pack weight and cardio" },
+      { phase: "Species Prep", dueDate: addMonths(huntStart, -3), title: "Plan meat hauling strategy" },
+    );
+  }
+
+  if (project.species === "Mule Deer") {
+    contextTasks.push(
+      { phase: "Species Prep", dueDate: addMonths(huntStart, -6), title: "Focus on glassing and spot-and-stalk drills" },
+      { phase: "Species Prep", dueDate: addMonths(huntStart, -3), title: "Plan moderate pack-out expectations" },
+    );
+  }
+
+  return contextTasks;
+}
+
 export function generatePreparationTasks(project: HuntProject) {
   if (!project.startDate) {
     return [] as PrepTask[];
@@ -283,7 +399,7 @@ export function generatePreparationTasks(project: HuntProject) {
   const huntStart = parseDate(project.startDate);
   const huntEnd = project.endDate ? parseDate(project.endDate) : huntStart;
 
-  return prepTemplates.flatMap((template) => {
+  const baseTasks = prepTemplates.flatMap((template) => {
     const anchor = template.phase === "During Hunt" ? huntStart : template.phase === "After Hunt" ? huntEnd : addMonths(huntStart, -template.offsetMonths);
     const dueDate = template.phase === "1 Week Out" ? addDays(huntStart, -7) : template.phase === "After Hunt" ? addDays(huntEnd, 7) : anchor;
 
@@ -297,6 +413,18 @@ export function generatePreparationTasks(project: HuntProject) {
       notes: "",
     }));
   });
+
+  const contextTasks = buildContextPreparationTasks(project, huntStart, huntEnd).map((task, index) => ({
+    id: `context-${task.phase.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${index}`,
+    title: task.title,
+    phase: task.phase,
+    dueDate: toDateKey(task.dueDate),
+    complete: false,
+    generated: true,
+    notes: "",
+  }));
+
+  return [...baseTasks, ...contextTasks];
 }
 
 export function groupPreparationTasksByYear(tasks: PrepTask[]) {

@@ -6,6 +6,14 @@ import { createEmptyHunt, emptyWorkspace, generatePreparationTasks, type HuntPro
 
 const STORAGE_KEY = "waypoint-workspace";
 
+function publishWorkspaceEvent(type: string, detail?: Record<string, unknown>) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.dispatchEvent(new CustomEvent("waypoint:workspace", { detail: { type, ...detail } }));
+}
+
 type WorkspaceContextValue = {
   workspace: PlannerWorkspace;
   setWorkspace: Dispatch<SetStateAction<PlannerWorkspace>>;
@@ -72,6 +80,7 @@ export function PlannerConfigProvider({ children }: { children: ReactNode }) {
     const huntSummaries = workspace.hunts.map(toHuntSummary);
 
     const selectHunt = (huntId: string | null) => {
+      publishWorkspaceEvent("HuntSelected", { huntId });
       setWorkspace((current) => ({
         ...current,
         activeHuntId: huntId,
@@ -86,6 +95,8 @@ export function PlannerConfigProvider({ children }: { children: ReactNode }) {
         prepTasks: hunt.prepTasks?.length ? hunt.prepTasks : generatePreparationTasks({ ...hunt, id, prepTasks: [] }),
       };
 
+      publishWorkspaceEvent("HuntCreated", { huntId: id });
+
       setWorkspace((current) => ({
         ...current,
         hunts: [...current.hunts, nextHunt],
@@ -96,6 +107,7 @@ export function PlannerConfigProvider({ children }: { children: ReactNode }) {
     };
 
     const updateHunt = (huntId: string, updater: (hunt: HuntProject) => HuntProject) => {
+      publishWorkspaceEvent("HuntUpdated", { huntId });
       setWorkspace((current) => ({
         ...current,
         hunts: current.hunts.map((hunt) => (hunt.id === huntId ? updater(hunt) : hunt)),
@@ -103,6 +115,7 @@ export function PlannerConfigProvider({ children }: { children: ReactNode }) {
     };
 
     const deleteHunt = (huntId: string) => {
+      publishWorkspaceEvent("HuntDeleted", { huntId });
       setWorkspace((current) => {
         const remainingHunts = current.hunts.filter((hunt) => hunt.id !== huntId);
         const nextActiveHunt = current.activeHuntId === huntId ? remainingHunts[0]?.id ?? null : current.activeHuntId;
@@ -129,6 +142,8 @@ export function PlannerConfigProvider({ children }: { children: ReactNode }) {
           name: `${source.name} Copy`,
         };
 
+        publishWorkspaceEvent("HuntDuplicated", { huntId, copyId: copy.id });
+
         return {
           ...current,
           hunts: [...current.hunts, copy],
@@ -138,10 +153,12 @@ export function PlannerConfigProvider({ children }: { children: ReactNode }) {
     };
 
     const archiveHunt = (huntId: string) => {
+      publishWorkspaceEvent("HuntArchived", { huntId });
       deleteHunt(huntId);
     };
 
     const resetWorkspace = () => {
+      publishWorkspaceEvent("WorkspaceReset");
       setWorkspace(emptyWorkspace);
     };
 

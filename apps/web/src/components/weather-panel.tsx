@@ -1,14 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { HuntProject } from "@/lib/planner-config";
 
-type WeatherProps = {
-  label: string;
-  latitude: number;
-  longitude: number;
-  selectedDate: string;
-  onDateChange: (value: string) => void;
-};
+type WeatherProps =
+  | {
+      hunt: Pick<HuntProject, "name" | "weather">;
+      readOnly?: boolean;
+    }
+  | {
+      label: string;
+      latitude: number;
+      longitude: number;
+      selectedDate: string;
+      onDateChange?: (value: string) => void;
+      readOnly?: boolean;
+    };
 
 type WeatherState =
   | { status: "loading" }
@@ -57,7 +64,14 @@ function buildUrl(kind: "forecast" | "archive", latitude: number, longitude: num
   return new URL(base + `?latitude=${latitude}&longitude=${longitude}&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,windspeed_10m_max&timezone=auto&start_date=${selectedDate}&end_date=${selectedDate}`);
 }
 
-export function WeatherPanel({ label, latitude, longitude, selectedDate, onDateChange }: WeatherProps) {
+export function WeatherPanel(props: WeatherProps) {
+  const label = "hunt" in props ? props.hunt.name : props.label;
+  const latitude = "hunt" in props ? props.hunt.weather.latitude : props.latitude;
+  const longitude = "hunt" in props ? props.hunt.weather.longitude : props.longitude;
+  const selectedDate = "hunt" in props ? props.hunt.weather.selectedDate : props.selectedDate;
+  const readOnly = "hunt" in props ? props.readOnly ?? false : props.readOnly ?? false;
+  const onDateChange = "hunt" in props ? undefined : props.onDateChange;
+
   const [state, setState] = useState<WeatherState>({ status: "loading" });
 
   const selected = useMemo(() => parseDate(selectedDate), [selectedDate]);
@@ -141,7 +155,8 @@ export function WeatherPanel({ label, latitude, longitude, selectedDate, onDateC
         <input
           type="date"
           value={selectedDate}
-          onChange={(event) => onDateChange(event.target.value)}
+          onChange={onDateChange ? (event) => onDateChange(event.target.value) : undefined}
+          disabled={readOnly || !onDateChange}
           className="mt-2 w-full rounded-2xl border border-white/10 bg-stone-950/70 px-3 py-2 text-sm text-stone-50 outline-none transition focus:border-amber-300/50"
         />
       </label>

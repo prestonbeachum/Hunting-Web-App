@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { emptyWorkspace, type HuntProject, type PlannerWorkspace, toHuntSummary } from "@/lib/planner-config";
+import { createEmptyHunt, emptyWorkspace, generatePreparationTasks, type HuntProject, type PlannerWorkspace, toHuntSummary } from "@/lib/planner-config";
 
 const STORAGE_KEY = "waypoint-workspace";
 
@@ -34,7 +34,16 @@ function loadWorkspace() {
   }
 
   try {
-    return JSON.parse(stored) as PlannerWorkspace;
+    const parsed = JSON.parse(stored) as PlannerWorkspace;
+
+    return {
+      ...parsed,
+      hunts: (parsed.hunts ?? []).map((hunt) => ({
+        ...createEmptyHunt(hunt.id),
+        ...hunt,
+        prepTasks: hunt.prepTasks ?? [],
+      })),
+    };
   } catch {
     window.localStorage.removeItem(STORAGE_KEY);
     return emptyWorkspace;
@@ -71,7 +80,11 @@ export function PlannerConfigProvider({ children }: { children: ReactNode }) {
 
     const createHunt = (hunt: Omit<HuntProject, "id">) => {
       const id = crypto.randomUUID();
-      const nextHunt: HuntProject = { ...hunt, id };
+      const nextHunt: HuntProject = {
+        ...hunt,
+        id,
+        prepTasks: hunt.prepTasks?.length ? hunt.prepTasks : generatePreparationTasks({ ...hunt, id, prepTasks: [] }),
+      };
 
       setWorkspace((current) => ({
         ...current,

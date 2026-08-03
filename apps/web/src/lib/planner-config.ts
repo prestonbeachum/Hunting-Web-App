@@ -50,6 +50,16 @@ export type TravelDay = {
   stops: string[];
 };
 
+export type PrepTask = {
+  id: string;
+  title: string;
+  phase: string;
+  dueDate: string;
+  complete: boolean;
+  generated: boolean;
+  notes?: string;
+};
+
 export type JournalEntry = {
   id: string;
   year: string;
@@ -81,6 +91,7 @@ export type HuntProject = {
   budgetLines: BudgetLine[];
   travelDays: TravelDay[];
   journalEntries: JournalEntry[];
+  prepTasks: PrepTask[];
   tasks: string[];
   fitnessProgress: number;
   shootingProgress: number;
@@ -113,6 +124,11 @@ export type MissionMetric = {
   label: string;
   progress: number;
   detail: string;
+};
+
+export type PrepRoadmapSection = {
+  year: string;
+  items: PrepTask[];
 };
 
 export const emptyWorkspace: PlannerWorkspace = {
@@ -163,16 +179,160 @@ export function calculateScoutingProgress(project: HuntProject) {
   return Math.max(0, Math.min(100, Math.round((completeFields / (project.scoutingAreas.length * 8)) * 100)));
 }
 
+export function calculatePreparationProgress(project: HuntProject) {
+  if (project.prepTasks.length === 0) return 0;
+
+  const completed = project.prepTasks.filter((task) => task.complete).length;
+  return Math.max(0, Math.min(100, Math.round((completed / project.prepTasks.length) * 100)));
+}
+
 export function calculateMissionReady(project: HuntProject) {
   const gear = calculateGearProgress(project);
   const budget = calculateBudgetProgress(project);
   const travel = calculateTravelProgress(project);
   const scouting = calculateScoutingProgress(project);
+  const preparation = calculatePreparationProgress(project);
   const fitness = project.fitnessProgress;
   const shooting = project.shootingProgress;
   const applications = project.applicationsComplete;
 
-  return Math.round((gear + budget + travel + scouting + fitness + shooting + applications) / 7);
+  return Math.round((gear + budget + travel + scouting + preparation + fitness + shooting + applications) / 8);
+}
+
+function parseDate(value: string) {
+  return value.length === 10 ? new Date(`${value}T12:00:00`) : new Date(value);
+}
+
+function addMonths(date: Date, months: number) {
+  const result = new Date(date);
+  result.setMonth(result.getMonth() + months);
+  return result;
+}
+
+function addDays(date: Date, days: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+function toDateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+const prepTemplates = [
+  {
+    phase: "24 Months Out",
+    offsetMonths: 24,
+    items: ["Research western states", "Begin savings account", "Start physical training", "Research preference points"],
+  },
+  {
+    phase: "18 Months Out",
+    offsetMonths: 18,
+    items: ["Buy boots", "Buy backpack", "Join OnX", "Research units"],
+  },
+  {
+    phase: "12 Months Out",
+    offsetMonths: 12,
+    items: ["Finalize hunt state", "Research draw odds", "Purchase remaining gear", "Increase hiking mileage"],
+  },
+  {
+    phase: "9 Months Out",
+    offsetMonths: 9,
+    items: ["Apply for tags", "Continue scouting", "Confirm vacation availability"],
+  },
+  {
+    phase: "6 Months Out",
+    offsetMonths: 6,
+    items: ["Book flights after draw", "Reserve Airbnb", "Increase pack weight", "Practice shooting monthly"],
+  },
+  {
+    phase: "3 Months Out",
+    offsetMonths: 3,
+    items: ["Verify rifle zero", "Download offline maps", "Meal planning", "Finalize gear"],
+  },
+  {
+    phase: "1 Month Out",
+    offsetMonths: 1,
+    items: ["Print licenses", "Charge electronics", "Replace batteries", "Purchase groceries", "Confirm travel itinerary"],
+  },
+  {
+    phase: "1 Week Out",
+    offsetMonths: 0,
+    offsetDays: -7,
+    items: ["Pack vehicle", "Check weather", "Download maps", "Call hunting partner", "Freeze water bottles"],
+  },
+  {
+    phase: "During Hunt",
+    offsetMonths: 0,
+    offsetDays: 0,
+    items: ["Morning checklist", "Evening checklist", "Hydration reminder", "Waypoint notes", "Journal entries", "Harvest checklist"],
+  },
+  {
+    phase: "After Hunt",
+    offsetMonths: 0,
+    offsetDays: 7,
+    items: ["Process meat", "Upload photos", "Write lessons learned", "Archive hunt", "Rate hunt unit", "Store harvested animal details"],
+  },
+] as const;
+
+export function generatePreparationTasks(project: HuntProject) {
+  if (!project.startDate) {
+    return [] as PrepTask[];
+  }
+
+  const huntStart = parseDate(project.startDate);
+  const huntEnd = project.endDate ? parseDate(project.endDate) : huntStart;
+
+  return prepTemplates.flatMap((template) => {
+    const anchor = template.phase === "During Hunt" ? huntStart : template.phase === "After Hunt" ? huntEnd : addMonths(huntStart, -template.offsetMonths);
+    const dueDate = template.phase === "1 Week Out" ? addDays(huntStart, -7) : template.phase === "After Hunt" ? addDays(huntEnd, 7) : anchor;
+
+    return template.items.map((title, index) => ({
+      id: `${template.phase.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${index}`,
+      title,
+      phase: template.phase,
+      dueDate: toDateKey(dueDate),
+      complete: false,
+      generated: true,
+      notes: "",
+    }));
+  });
+}
+
+export function groupPreparationTasksByYear(tasks: PrepTask[]) {
+  const groups = new Map<string, PrepTask[]>();
+
+  tasks
+    .slice()
+    .sort((left, right) => parseDate(left.dueDate).getTime() - parseDate(right.dueDate).getTime())
+    .forEach((task) => {
+      const year = parseDate(task.dueDate).getFullYear().toString();
+      const existing = groups.get(year) ?? [];
+      groups.set(year, [...existing, task]);
+    });
+
+  return Array.from(groups.entries())
+    .map(([year, items]) => ({ year, items }))
+    .sort((left, right) => Number(left.year) - Number(right.year));
+}
+
+export function summarizePreparation(project: HuntProject, current = new Date()) {
+  const tasks = project.prepTasks.slice().sort((left, right) => parseDate(left.dueDate).getTime() - parseDate(right.dueDate).getTime());
+  const incomplete = tasks.filter((task) => !task.complete);
+  const overdue = incomplete.filter((task) => parseDate(task.dueDate).getTime() < current.getTime());
+  const dueThisMonth = incomplete.filter((task) => {
+    const due = parseDate(task.dueDate);
+    return due.getFullYear() === current.getFullYear() && due.getMonth() === current.getMonth();
+  });
+  const next = incomplete[0] ?? null;
+
+  return {
+    daysAway: project.startDate ? Math.max(0, Math.ceil((parseDate(project.startDate).getTime() - current.getTime()) / (1000 * 60 * 60 * 24))) : 0,
+    overdue,
+    dueThisMonth,
+    next,
+    totalIncomplete: incomplete.length,
+  };
 }
 
 export function toHuntSummary(project: HuntProject): HuntSummary {
@@ -206,6 +366,7 @@ export function createEmptyHunt(id: string): HuntProject {
     budgetLines: [],
     travelDays: [],
     journalEntries: [],
+    prepTasks: [],
     tasks: [],
     fitnessProgress: 0,
     shootingProgress: 0,

@@ -2,10 +2,54 @@
 
 import Link from "next/link";
 import { usePlannerConfig } from "@/components/planner-provider";
+import { calculateMissionReady } from "@/lib/planner-config";
 import { formatDate } from "@/lib/readiness";
 
+const stages = ["Research", "Applied", "Drawn", "Booked", "Packed", "Completed"];
+
+function Lane({ title, items }: { title: string; items: string[] }) {
+  return (
+    <article className="rounded-[24px] border border-white/10 bg-stone-900/80 p-4">
+      <p className="text-sm uppercase tracking-[0.22em] text-stone-400">{title}</p>
+      <div className="mt-4 space-y-2">
+        {items.length === 0 ? <p className="text-sm text-stone-500">Empty for now.</p> : null}
+        {items.map((item) => (
+          <div key={item} className="rounded-2xl border border-white/10 bg-stone-950/70 px-3 py-2 text-sm text-stone-200">
+            {item}
+          </div>
+        ))}
+      </div>
+    </article>
+  );
+}
+
 export default function LogisticsPage() {
-  const { config } = usePlannerConfig();
+  const { workspace, activeHunt, huntSummaries, selectHunt } = usePlannerConfig();
+
+  if (!activeHunt) {
+    return (
+      <main className="pb-8">
+        <section className="rounded-[36px] border border-white/10 bg-stone-950/70 p-8 shadow-2xl shadow-black/25">
+          <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Planning</p>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-stone-50 sm:text-5xl">No hunts yet</h1>
+          <p className="mt-3 max-w-2xl text-sm text-stone-300 sm:text-base">Create a hunt from the overview and this route will populate with your timeline, board, and field-mode workflow.</p>
+          <Link href="/#wizard" className="mt-6 inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100 transition hover:bg-emerald-400/20">
+            Create your first hunt
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
+  const missionReady = calculateMissionReady(activeHunt);
+  const stageNotes: Record<string, string[]> = {
+    Research: activeHunt.scoutingAreas.map((area) => area.name),
+    Applied: activeHunt.tasks.slice(0, 2),
+    Drawn: activeHunt.tasks.slice(2, 4),
+    Booked: activeHunt.travelDays.map((day) => day.label),
+    Packed: activeHunt.tasks.slice(4),
+    Completed: activeHunt.journalEntries.map((entry) => `${entry.year} ${entry.huntName}`),
+  };
 
   return (
     <main className="flex flex-col gap-8 pb-8">
@@ -13,110 +57,104 @@ export default function LogisticsPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
             <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Planning timeline</p>
-            <h1 className="text-4xl font-semibold tracking-tight text-stone-50 sm:text-5xl">{config.currentHunt.title} workflow</h1>
+            <h1 className="text-4xl font-semibold tracking-tight text-stone-50 sm:text-5xl">{activeHunt.name} workflow</h1>
             <p className="max-w-2xl text-sm text-stone-300 sm:text-base">
-              The planning route shows the timeline, board, and field mode for the same configurable hunt data powering the dashboard.
+              The planning route shows the live hunt from above: timeline, board, hunt switcher, and a mission score derived from real hunt data.
             </p>
           </div>
 
-          <Link
-            href="/customize"
-            className="inline-flex items-center justify-center rounded-full border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-sm font-medium text-amber-200 transition hover:bg-amber-400/20"
-          >
-            Open configurator
-          </Link>
+          <div className="flex gap-3">
+            <Link href="/#wizard" className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100 transition hover:bg-emerald-400/20">
+              New hunt
+            </Link>
+            <Link href="/" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-stone-200 transition hover:border-amber-400/30 hover:bg-amber-400/10">
+              Back to overview
+            </Link>
+          </div>
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-stone-900/80 p-4">
             <p className="text-sm text-stone-400">Current hunt</p>
-            <p className="mt-1 text-lg font-semibold text-stone-50">{config.currentHunt.title}</p>
+            <p className="mt-1 text-lg font-semibold text-stone-50">{activeHunt.name}</p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-stone-900/80 p-4">
-            <p className="text-sm text-stone-400">Season window</p>
+            <p className="text-sm text-stone-400">Dates</p>
             <p className="mt-1 text-lg font-semibold text-stone-50">
-              {formatDate(config.currentHunt.startDate)} - {formatDate(config.currentHunt.endDate)}
+              {activeHunt.startDate ? formatDate(activeHunt.startDate) : "Set start"} - {activeHunt.endDate ? formatDate(activeHunt.endDate) : "Set end"}
             </p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-stone-900/80 p-4">
-            <p className="text-sm text-stone-400">Status</p>
-            <p className="mt-1 text-lg font-semibold text-stone-50">{config.currentHunt.mission}</p>
+            <p className="text-sm text-stone-400">Mission ready</p>
+            <p className="mt-1 text-lg font-semibold text-stone-50">{missionReady}%</p>
           </div>
         </div>
       </section>
 
-      <section className="rounded-[28px] border border-white/10 bg-stone-950/70 p-6 shadow-2xl shadow-black/25">
-        <div className="flex flex-col gap-2">
-          <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Timeline</p>
-          <h2 className="text-2xl font-semibold text-stone-50">Almost like Apple Calendar mixed with Notion</h2>
-        </div>
+      <section className="grid gap-6 xl:grid-cols-[0.36fr_0.64fr]">
+        <aside className="rounded-[28px] border border-white/10 bg-stone-950/70 p-6 shadow-2xl shadow-black/25">
+          <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Hunt switcher</p>
+          <div className="mt-4 space-y-2">
+            {huntSummaries.map((hunt) => (
+              <button
+                key={hunt.id}
+                type="button"
+                onClick={() => selectHunt(hunt.id)}
+                className={`w-full rounded-2xl border px-4 py-3 text-left transition ${hunt.id === activeHunt.id ? "border-amber-400/30 bg-amber-400/10" : "border-white/10 bg-stone-900/80 hover:border-white/20"}`}
+              >
+                <p className="text-sm font-semibold text-stone-50">{hunt.name}</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-stone-400">{hunt.species} · {hunt.state || "No state"}</p>
+              </button>
+            ))}
+            {huntSummaries.length === 0 ? <p className="text-sm text-stone-500">No other hunts yet.</p> : null}
+          </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
-          {config.timelineRoadmap.map((year) => (
-            <article key={year.year} className="rounded-[24px] border border-white/10 bg-stone-900/80 p-5">
-              <p className="text-sm uppercase tracking-[0.24em] text-stone-400">{year.year}</p>
-              <div className="mt-4 space-y-3">
-                {year.milestones.map((milestone) => (
-                  <div key={milestone} className="rounded-2xl border border-white/10 bg-stone-950/70 px-4 py-3 text-sm text-stone-200">
-                    {milestone}
-                  </div>
-                ))}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+          <div className="mt-6 rounded-[24px] border border-white/10 bg-stone-900/80 p-5">
+            <p className="text-xs uppercase tracking-[0.24em] text-stone-400">Workspace</p>
+            <p className="mt-2 text-2xl font-semibold text-stone-50">{workspace.hunts.length} hunts</p>
+            <p className="mt-1 text-sm text-stone-400">{activeHunt.species} · {activeHunt.state}</p>
+          </div>
+        </aside>
 
-      <section className="rounded-[28px] border border-white/10 bg-stone-950/70 p-6 shadow-2xl shadow-black/25">
-        <div className="flex flex-col gap-2">
-          <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Kanban board</p>
-          <h2 className="text-2xl font-semibold text-stone-50">Every hunt moves through the same lanes</h2>
-        </div>
-
-        <div className="mt-6 grid gap-4 xl:grid-cols-6">
-          {config.planningBoard.map((column) => (
-            <article key={column.stage} className="rounded-[24px] border border-white/10 bg-stone-900/80 p-4">
-              <p className="text-sm uppercase tracking-[0.22em] text-stone-400">{column.stage}</p>
-              <div className="mt-4 space-y-2">
-                {column.hunts.map((hunt) => (
-                  <div key={hunt} className="rounded-2xl border border-white/10 bg-stone-950/70 px-3 py-2 text-sm text-stone-200">
-                    {hunt}
-                  </div>
-                ))}
-              </div>
-            </article>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {stages.map((stage) => (
+            <Lane key={stage} title={stage} items={stageNotes[stage] ?? []} />
           ))}
         </div>
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
         <article className="rounded-[28px] border border-white/10 bg-stone-950/70 p-6 shadow-2xl shadow-black/25">
-          <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Expedition mode</p>
-          <p className="mt-2 text-2xl font-semibold text-stone-50">The app drops noise when the hunt starts</p>
-          <p className="mt-3 text-sm text-stone-400">{config.expeditionMode.summary}</p>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {config.expeditionMode.checklist.map((item) => (
-              <span key={item} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-sm text-stone-200">
-                {item}
-              </span>
-            ))}
-          </div>
+          <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Mission mode</p>
+          <p className="mt-2 text-2xl font-semibold text-stone-50">
+            {activeHunt.startDate && new Date(activeHunt.startDate).getTime() <= Date.now() ? "Field mode active" : "Planning mode"}
+          </p>
+          <p className="mt-3 text-sm text-stone-400">
+            {activeHunt.startDate && new Date(activeHunt.startDate).getTime() <= Date.now()
+              ? "Budget, training, and planning collapse away while the field checklist and weather stay visible."
+              : "This hunt is still in planning. The dashboard remains in operations mode until the start date arrives."}
+          </p>
         </article>
 
         <article className="rounded-[28px] border border-white/10 bg-stone-950/70 p-6 shadow-2xl shadow-black/25">
-          <p className="text-xs uppercase tracking-[0.28em] text-stone-400">After the hunt</p>
-          <h2 className="mt-2 text-2xl font-semibold text-stone-50">{config.afterHuntArchive.title}</h2>
-          <p className="mt-3 text-sm text-stone-400">
-            It asks for the harvest, the photos, and the lessons before archiving the trip into a searchable memory.
-          </p>
-
+          <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Workspace stats</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {config.afterHuntArchive.prompts.map((prompt) => (
-              <div key={prompt} className="rounded-2xl border border-white/10 bg-stone-900/80 p-4 text-sm text-stone-200">
-                {prompt}
-              </div>
-            ))}
+            <div className="rounded-2xl border border-white/10 bg-stone-900/80 p-4">
+              <p className="text-sm text-stone-400">Hunts</p>
+              <p className="mt-1 text-lg font-semibold text-stone-50">{workspace.hunts.length}</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-stone-900/80 p-4">
+              <p className="text-sm text-stone-400">Scouting areas</p>
+              <p className="mt-1 text-lg font-semibold text-stone-50">{activeHunt.scoutingAreas.length}</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-stone-900/80 p-4">
+              <p className="text-sm text-stone-400">Journal entries</p>
+              <p className="mt-1 text-lg font-semibold text-stone-50">{activeHunt.journalEntries.length}</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-stone-900/80 p-4">
+              <p className="text-sm text-stone-400">Ready score</p>
+              <p className="mt-1 text-lg font-semibold text-stone-50">{missionReady}%</p>
+            </div>
           </div>
         </article>
       </section>

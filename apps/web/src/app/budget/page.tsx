@@ -1,131 +1,178 @@
 "use client";
 
-import { useMemo } from "react";
-import { useState } from "react";
-import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { WorkspaceModal } from "@/components/workspace-modal";
 import { usePlannerConfig } from "@/components/planner-provider";
-import { calculateBudgetProgress, calculateGearProgress } from "@/lib/planner-config";
+import { buildBudgetBreakdown, calculateBudgetProgress, calculateGearProgress } from "@/lib/planner-config";
 
-type BudgetLineEstimate = {
-  label: string;
-  amount: number;
-  detail: string;
+const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+type ExpenseDraft = {
+  id: string | null;
+  category: string;
+  amount: string;
+  actual: string;
+  paid: string;
+  notes: string;
 };
 
-function estimateBudget(hunt: NonNullable<ReturnType<typeof usePlannerConfig>["activeHunt"]>) {
-  const tripDays = hunt.startDate && hunt.endDate ? Math.max(1, Math.ceil((new Date(`${hunt.endDate}T12:00:00`).getTime() - new Date(`${hunt.startDate}T12:00:00`).getTime()) / (1000 * 60 * 60 * 24)) + 1) : 0;
-  const hunters = Math.max(1, hunt.huntingPartners.length + 1);
-  const flying = hunt.transportation === "Flying";
-  const lodging = hunt.accommodation === "Airbnb" || hunt.accommodation === "Hotel" ? 180 * Math.max(1, tripDays) : 45 * Math.max(1, tripDays);
-  const flights = flying ? 520 * hunters : 0;
-  const rental = flying ? 380 : hunt.transportation === "Driving" && tripDays > 3 ? 220 : 0;
-  const fuel = hunt.transportation === "Driving" ? Math.max(120, Math.round(tripDays * 35)) : 0;
-  const food = Math.max(125, Math.round(tripDays * hunters * 28));
-  const tags = hunt.species === "Elk" ? 740 : hunt.species === "Mule Deer" ? 420 : 360;
-  const equipment = hunt.gearCategories.reduce((sum, category) => sum + category.items.reduce((itemSum, item) => itemSum + (Number(item.cost?.replace(/[^0-9.]/g, "")) || 0), 0), 0);
+function emptyDraft(): ExpenseDraft {
+  return {
+    id: null,
+    category: "",
+    amount: "",
+    actual: "",
+    paid: "",
+    notes: "",
+  };
+}
 
-  return [
-    { label: "Flights", amount: flights, detail: flights > 0 ? "Estimated" : "Not needed" },
-    { label: "Rental", amount: rental, detail: rental > 0 ? "Estimated" : "Not needed" },
-    { label: "Fuel", amount: fuel, detail: fuel > 0 ? "Estimated" : "Not needed" },
-    { label: "Food", amount: food, detail: "Estimated" },
-    { label: "Tags", amount: tags, detail: "Estimated" },
-    { label: "Equipment", amount: equipment, detail: "Calculated from Gear" },
-    { label: "Lodging", amount: lodging, detail: "Calculated from Travel" },
-  ] satisfies BudgetLineEstimate[];
+function parseNumber(value: string) {
+  if (!value.trim()) {
+    return 0;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function BreakdownCard({ label, amount, formula, source, inputs }: { label: string; amount: number | null; formula: string; source: string; inputs: string[] }) {
+  return (
+    <article className="rounded-[24px] border border-white/10 bg-stone-900/70 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-lg font-semibold text-stone-50">{label}</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-stone-400">{source}</p>
+        </div>
+        <p className="text-2xl font-semibold text-stone-50">{amount === null ? "Not set" : currency.format(amount)}</p>
+      </div>
+      <p className="mt-3 text-sm text-stone-300">{formula}</p>
+      <ul className="mt-3 space-y-1 text-xs text-stone-400">
+        {inputs.map((input) => (
+          <li key={input}>{input}</li>
+        ))}
+      </ul>
+    </article>
+  );
 }
 
 export default function BudgetPage() {
   const { activeHunt, updateHunt } = usePlannerConfig();
   const [modalOpen, setModalOpen] = useState(false);
-  const [draft, setDraft] = useState({
-    category: "",
-    amount: "",
-    paid: false,
-    planned: true,
-    notes: "",
-  });
+  const [draft, setDraft] = useState<ExpenseDraft>(emptyDraft());
 
-  const totals = useMemo(() => (activeHunt ? estimateBudget(activeHunt) : []), [activeHunt]);
+  const breakdown = useMemo(() => (activeHunt ? buildBudgetBreakdown(activeHunt) : []), [activeHunt]);
+  const estimatedTotal = breakdown.reduce((sum, line) => sum + (line.amount ?? 0), 0);
+  const actualTotal = activeHunt ? activeHunt.budgetLines.reduce((sum, line) => sum + (line.actual || line.expected || 0), 0) : 0;
 
-  if (!activeHunt) return <main className="rounded-[36px] border border-white/10 bg-stone-950/85 p-8 text-stone-300">Create a hunt first.</main>;
+  if (!activeHunt) {
+    return <main className="rounded-[36px] border border-white/10 bg-stone-950/85 p-8 text-stone-300">Create a hunt first.</main>;
+  }
 
-  const addExpense = () => {
-    if (!draft.category.trim() || !draft.amount.trim()) {
+  const openAddExpense = () => {
+    setDraft(emptyDraft());
+    setModalOpen(true);
+  };
+
+  const openEditExpense = (lineId: string) => {
+    const line = activeHunt.budgetLines.find((entry) => entry.id === lineId);
+
+    if (!line) {
       return;
     }
 
-    const amount = Number(draft.amount);
+    setDraft({
+      id: line.id,
+      category: line.label,
+      amount: line.expected.toString(),
+      actual: line.actual.toString(),
+      paid: line.paid.toString(),
+      notes: line.split,
+    });
+    setModalOpen(true);
+  };
 
-    updateHunt(activeHunt.id, (hunt) => ({
-      ...hunt,
-      budgetLines: [
-        ...hunt.budgetLines,
-        {
-          id: crypto.randomUUID(),
-          label: draft.category.trim(),
-          expected: Number.isFinite(amount) ? amount : 0,
-          actual: draft.planned ? 0 : Number.isFinite(amount) ? amount : 0,
-          paid: draft.paid ? Number.isFinite(amount) ? amount : 0 : 0,
-          split: draft.notes.trim(),
-        },
-      ],
-    }));
+  const saveExpense = () => {
+    if (!draft.category.trim()) {
+      return;
+    }
 
-    setDraft({ category: "", amount: "", paid: false, planned: true, notes: "" });
+    const expense = {
+      id: draft.id ?? crypto.randomUUID(),
+      label: draft.category.trim(),
+      expected: parseNumber(draft.amount),
+      actual: parseNumber(draft.actual),
+      paid: parseNumber(draft.paid),
+      split: draft.notes.trim(),
+    };
+
+    updateHunt(activeHunt.id, (hunt) => {
+      const nextBudgetLines = draft.id ? hunt.budgetLines.map((line) => (line.id === draft.id ? expense : line)) : [...hunt.budgetLines, expense];
+      return {
+        ...hunt,
+        budgetLines: nextBudgetLines,
+      };
+    });
+
     setModalOpen(false);
   };
 
-  const estimatedTotal = totals.reduce((sum, line) => sum + line.amount, 0);
-  const actualTotal = activeHunt.budgetLines.reduce((sum, line) => sum + line.actual, 0);
+  const deleteExpense = (lineId: string) => {
+    updateHunt(activeHunt.id, (hunt) => ({
+      ...hunt,
+      budgetLines: hunt.budgetLines.filter((line) => line.id !== lineId),
+    }));
+  };
 
   return (
     <main className="grid gap-6 pb-8 lg:grid-cols-[0.34fr_0.66fr]">
       <section className="rounded-[36px] border border-white/10 bg-stone-950/85 p-8 shadow-[0_20px_60px_rgba(0,0,0,0.28)]">
         <p className="text-xs uppercase tracking-[0.28em] text-stone-400">Budget</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-stone-50">Automatic budget</h1>
-        <p className="mt-3 text-sm text-stone-400">What will this cost? Estimates build from trip length, travel mode, accommodation, hunt species, and gear costs. Actual expenses stay editable below.</p>
-        <button type="button" onClick={() => setModalOpen(true)} className="mt-6 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100 hover:bg-emerald-400/20">
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-stone-50">Traceable budget</h1>
+        <p className="mt-3 text-sm text-stone-400">Every dollar on this page comes from hunt setup, travel reservations, gear entries, or actual expenses. Nothing is estimated behind the scenes.</p>
+        <button type="button" onClick={openAddExpense} className="mt-6 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100 hover:bg-emerald-400/20">
           Add Expense
         </button>
-        <div className="mt-6 rounded-[24px] border border-white/10 bg-stone-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.24em] text-stone-400">Estimated total</p>
-          <p className="mt-2 text-4xl font-semibold text-stone-50">${estimatedTotal}</p>
-          <p className="mt-1 text-sm text-stone-400">{calculateBudgetProgress(activeHunt)}% of budget lines accounted for</p>
+        <div className="mt-6 grid gap-3">
+          <SummaryStat label="Estimated total" value={currency.format(estimatedTotal)} detail={`${calculateBudgetProgress(activeHunt)}% of budget categories have complete inputs`} />
+          <SummaryStat label="Actual spend" value={currency.format(actualTotal)} detail="Sum of user-entered expense records" />
+          <SummaryStat label="Gear readiness" value={`${calculateGearProgress(activeHunt)}%`} detail="Based on owned gear items" />
         </div>
-        <div className="mt-4 rounded-[24px] border border-white/10 bg-stone-900/70 p-4 text-sm text-stone-300">Actual spend: ${actualTotal}</div>
-        <div className="mt-4 rounded-[24px] border border-white/10 bg-stone-900/70 p-4 text-sm text-stone-300">Gear readiness: {calculateGearProgress(activeHunt)}%</div>
       </section>
 
       <section className="rounded-[36px] border border-white/10 bg-stone-950/85 p-8 shadow-[0_20px_60px_rgba(0,0,0,0.28)]">
-        <div className="mb-4 rounded-[24px] border border-white/10 bg-stone-900/70 p-4 text-sm text-stone-300">Finance only: no planning, gear, or travel editing here. Add expenses and compare them to the automatic estimate.</div>
+        <div className="mb-4 rounded-[24px] border border-white/10 bg-stone-900/70 p-4 text-sm text-stone-300">Breakdown with formulas</div>
         <div className="space-y-3">
-          {totals.map((line) => (
-            <article key={line.label} className="rounded-[24px] border border-white/10 bg-stone-900/70 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-lg font-semibold text-stone-50">{line.label}</p>
-                  <p className="text-sm text-stone-400">{line.detail}</p>
-                </div>
-                <p className="text-2xl font-semibold text-stone-50">${line.amount}</p>
-              </div>
-            </article>
+          {breakdown.map((line) => (
+            <BreakdownCard key={line.label} label={line.label} amount={line.amount} formula={line.formula} source={line.source} inputs={line.inputs} />
           ))}
         </div>
 
         <div className="mt-8">
-          <p className="text-xs uppercase tracking-[0.24em] text-stone-400">Actual expenses</p>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.24em] text-stone-400">Actual expenses</p>
+              <h2 className="mt-1 text-2xl font-semibold text-stone-50">What you actually spent</h2>
+            </div>
+            <button type="button" onClick={openAddExpense} className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-stone-200 hover:bg-white/10">
+              Add Expense
+            </button>
+          </div>
+
           <div className="mt-4 space-y-3">
-            {activeHunt.budgetLines.length === 0 ? <p className="text-sm text-stone-500">No actual expenses yet.</p> : null}
+            {activeHunt.budgetLines.length === 0 ? <p className="text-sm text-stone-500">No actual expenses yet. Add one to compare against the traceable breakdown.</p> : null}
             {activeHunt.budgetLines.map((line) => (
               <article key={line.id} className="rounded-[24px] border border-white/10 bg-stone-900/70 p-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-lg font-semibold text-stone-50">{line.label}</p>
                     <p className="text-sm text-stone-400">{line.split || "No notes"}</p>
                   </div>
-                  <p className="text-2xl font-semibold text-stone-50">${line.actual || line.expected}</p>
+                  <p className="text-2xl font-semibold text-stone-50">{currency.format(line.actual || line.expected)}</p>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => openEditExpense(line.id)} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-stone-300 hover:bg-white/10">Edit</button>
+                  <button type="button" onClick={() => deleteExpense(line.id)} className="rounded-full border border-rose-400/20 bg-rose-400/10 px-3 py-1 text-xs uppercase tracking-[0.2em] text-rose-100 hover:bg-rose-400/20">Delete</button>
                 </div>
               </article>
             ))}
@@ -135,7 +182,7 @@ export default function BudgetPage() {
 
       <WorkspaceModal
         open={modalOpen}
-        title="Add Expense"
+        title={draft.id ? "Edit Expense" : "Add Expense"}
         subtitle="Track one finance item at a time."
         onClose={() => setModalOpen(false)}
         actions={(
@@ -143,8 +190,8 @@ export default function BudgetPage() {
             <button type="button" onClick={() => setModalOpen(false)} className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-stone-200 hover:bg-white/10">
               Cancel
             </button>
-            <button type="button" onClick={addExpense} className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100 hover:bg-emerald-400/20">
-              Add expense
+            <button type="button" onClick={saveExpense} className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100 hover:bg-emerald-400/20">
+              Save expense
             </button>
           </div>
         )}
@@ -153,21 +200,31 @@ export default function BudgetPage() {
           <Field label="Category">
             <input value={draft.category} onChange={(event) => setDraft((current) => ({ ...current, category: event.target.value }))} className="w-full rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-stone-50 outline-none" placeholder="Flights" />
           </Field>
-          <Field label="Amount">
+          <Field label="Planned amount">
             <input value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} className="w-full rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-stone-50 outline-none" placeholder="520" />
           </Field>
-          <label className="flex items-center gap-2 rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-sm text-stone-200">
-            <input type="checkbox" checked={draft.paid} onChange={(event) => setDraft((current) => ({ ...current, paid: event.target.checked }))} /> Paid
-          </label>
-          <label className="flex items-center gap-2 rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-sm text-stone-200">
-            <input type="checkbox" checked={draft.planned} onChange={(event) => setDraft((current) => ({ ...current, planned: event.target.checked }))} /> Planned
-          </label>
+          <Field label="Actual amount">
+            <input value={draft.actual} onChange={(event) => setDraft((current) => ({ ...current, actual: event.target.value }))} className="w-full rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-stone-50 outline-none" placeholder="520" />
+          </Field>
+          <Field label="Paid amount">
+            <input value={draft.paid} onChange={(event) => setDraft((current) => ({ ...current, paid: event.target.value }))} className="w-full rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-stone-50 outline-none" placeholder="0" />
+          </Field>
           <Field label="Notes">
-            <input value={draft.notes} onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))} className="w-full rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-stone-50 outline-none md:col-span-2" placeholder="Deposit due next Friday" />
+            <input value={draft.notes} onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))} className="w-full rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-stone-50 outline-none md:col-span-2" placeholder="Where the number came from" />
           </Field>
         </div>
       </WorkspaceModal>
     </main>
+  );
+}
+
+function SummaryStat({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="rounded-[24px] border border-white/10 bg-stone-900/70 p-4">
+      <p className="text-xs uppercase tracking-[0.24em] text-stone-400">{label}</p>
+      <p className="mt-2 text-3xl font-semibold text-stone-50">{value}</p>
+      <p className="mt-1 text-sm text-stone-400">{detail}</p>
+    </div>
   );
 }
 

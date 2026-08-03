@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { createEmptyHunt, emptyWorkspace, generatePreparationTasks, type HuntProject, type PlannerWorkspace, toHuntSummary } from "@/lib/planner-config";
+import { createEmptyHunt, emptyWorkspace, type HuntProject, type PlannerWorkspace, toHuntSummary } from "@/lib/planner-config";
 
 const STORAGE_KEY = "waypoint-workspace";
 
@@ -49,7 +49,21 @@ function loadWorkspace() {
       hunts: (parsed.hunts ?? []).map((hunt) => ({
         ...createEmptyHunt(hunt.id),
         ...hunt,
-        prepTasks: hunt.prepTasks ?? [],
+        prepTasks: (hunt.prepTasks ?? []).filter((task) => !task.generated),
+        planningItems: hunt.planningItems ?? [],
+        setup: hunt.setup ?? createEmptyHunt(hunt.id).setup,
+        travelDays: (hunt.travelDays ?? []).map((day) => ({
+          ...(day as typeof day & { label?: string }),
+          ...day,
+          kind: day.kind ?? "Flight",
+          title: day.title ?? (day as { label?: string }).label ?? "",
+          cost: day.cost ?? null,
+          checkIn: day.checkIn ?? "",
+          checkOut: day.checkOut ?? "",
+          confirmationNumber: day.confirmationNumber ?? "",
+          notes: day.notes ?? "",
+          stops: day.stops ?? [],
+        })),
       })),
     };
   } catch {
@@ -92,7 +106,6 @@ export function PlannerConfigProvider({ children }: { children: ReactNode }) {
       const nextHunt: HuntProject = {
         ...hunt,
         id,
-        prepTasks: hunt.prepTasks?.length ? hunt.prepTasks : generatePreparationTasks({ ...hunt, id, prepTasks: [] }),
       };
 
       publishWorkspaceEvent("HuntCreated", { huntId: id });

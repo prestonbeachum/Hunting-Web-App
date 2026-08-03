@@ -12,7 +12,6 @@ import {
   type JournalEntry,
   type ScoutingArea,
   type TravelDay,
-  generatePreparationTasks,
 } from "@/lib/planner-config";
 
 export type HuntEditorSection = "details" | "gear" | "budget" | "scouting" | "travel" | "journal";
@@ -193,7 +192,7 @@ export function HuntEditorDrawer({ open, section, hunt, onSave, onClose }: Props
               <Field label="Region"><Input value={draft.region} onChange={(event) => commit({ ...draft, region: event.target.value })} /></Field>
               <Field label="Unit"><Input value={draft.unit ?? ""} onChange={(event) => commit({ ...draft, unit: event.target.value })} /></Field>
               <Field label="Mission status"><Input value={draft.missionStatus} onChange={(event) => commit({ ...draft, missionStatus: event.target.value })} /></Field>
-              <Field label="Start date"><Input type="date" value={draft.startDate} onChange={(event) => commit({ ...draft, startDate: event.target.value, prepTasks: draft.prepTasks.length ? draft.prepTasks : generatePreparationTasks({ ...draft, startDate: event.target.value }) })} /></Field>
+              <Field label="Start date"><Input type="date" value={draft.startDate} onChange={(event) => commit({ ...draft, startDate: event.target.value })} /></Field>
               <Field label="End date"><Input type="date" value={draft.endDate} onChange={(event) => commit({ ...draft, endDate: event.target.value })} /></Field>
               <Field label="Transportation">
                 <select value={draft.transportation} onChange={(event) => commit({ ...draft, transportation: event.target.value as HuntProject["transportation"] })} className="w-full rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-stone-50 outline-none">
@@ -295,14 +294,32 @@ export function HuntEditorDrawer({ open, section, hunt, onSave, onClose }: Props
 
           {section === "travel" ? (
             <div className="space-y-4">
-              <button type="button" onClick={() => commit({ ...draft, travelDays: [...draft.travelDays, { id: newId(), label: "New travel day", stops: [] }] })} className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-stone-200">Add travel day</button>
+              <button type="button" onClick={() => commit({ ...draft, travelDays: [...draft.travelDays, { id: newId(), kind: "Flight", title: "New reservation", cost: null, checkIn: "", checkOut: "", confirmationNumber: "", notes: "", stops: [] }] })} className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-stone-200">Add travel record</button>
               <div className="space-y-3">
                 {draft.travelDays.map((day) => (
                   <div key={day.id} className="rounded-[24px] border border-white/10 bg-stone-900/80 p-4">
-                    <Input value={day.label} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, label: event.target.value }))} />
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <select value={day.kind} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, kind: event.target.value }))} className="w-full rounded-2xl border border-white/10 bg-stone-900/80 px-4 py-3 text-stone-50 outline-none">
+                        <option value="Flight" className="bg-stone-900">Flight</option>
+                        <option value="Rental" className="bg-stone-900">Rental</option>
+                        <option value="Hotel" className="bg-stone-900">Hotel</option>
+                        <option value="Airbnb" className="bg-stone-900">Airbnb</option>
+                        <option value="Campground" className="bg-stone-900">Campground</option>
+                        <option value="Driving Route" className="bg-stone-900">Driving Route</option>
+                        <option value="Emergency Contact" className="bg-stone-900">Emergency Contact</option>
+                        <option value="Packing" className="bg-stone-900">Packing</option>
+                        <option value="Itinerary" className="bg-stone-900">Itinerary</option>
+                      </select>
+                      <Input value={day.title} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, title: event.target.value }))} />
+                      <Input value={day.cost === null ? "" : String(day.cost)} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, cost: event.target.value.trim() ? Number(event.target.value) : null }))} placeholder="Cost" />
+                      <Input value={day.confirmationNumber} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, confirmationNumber: event.target.value }))} placeholder="Confirmation" />
+                      <Input type="date" value={day.checkIn} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, checkIn: event.target.value }))} />
+                      <Input type="date" value={day.checkOut} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, checkOut: event.target.value }))} />
+                    </div>
+                    <Textarea className="mt-3" rows={3} value={day.notes} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, notes: event.target.value }))} placeholder="Notes" />
                     <Textarea className="mt-3" rows={3} value={day.stops.join("\n")} onChange={(event) => updateTravelDay(day.id, (current) => ({ ...current, stops: splitLines(event.target.value) }))} placeholder="One stop per line" />
                     <div className="mt-3 flex justify-end">
-                      <button type="button" onClick={() => commit({ ...draft, travelDays: draft.travelDays.filter((entry) => entry.id !== day.id) })} className="text-xs uppercase tracking-[0.2em] text-stone-400 hover:text-rose-200">Delete day</button>
+                      <button type="button" onClick={() => commit({ ...draft, travelDays: draft.travelDays.filter((entry) => entry.id !== day.id) })} className="text-xs uppercase tracking-[0.2em] text-stone-400 hover:text-rose-200">Delete record</button>
                     </div>
                   </div>
                 ))}
